@@ -14,6 +14,14 @@ app.use('/api', (req, res, next) => {
   setTimeout(next, delay);
 });
 
+// Simulate transient server failures: 40% of requests fail with 500
+app.use('/api', (req, res, next) => {
+  if (Math.random() < 0.4) {
+    return res.status(500).json({ error: 'Internal Server Error' });
+  }
+  next();
+});
+
 app.get('/api/echo', (req, res) => {
   const query = req.query.q || '';
   const timestamp = new Date().toISOString();

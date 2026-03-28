@@ -64,7 +64,15 @@
   <div id="responses"></div>
   <div id="toast"></div>
 
-  <script>
+  <script type="module">
+    import { createClient } from 'https://esm.sh/@fetchkit/ffetch';
+
+    const api = createClient({
+      retries: 3,
+      shouldRetry: (ctx) => ctx.response?.status >= 500,
+      throwOnHttpError: true,
+    });
+
     function debounce(fn, delay) {
       let timer;
       return (...args) => {
@@ -85,13 +93,20 @@
     const queryInput = document.getElementById('query');
     const responsesDiv = document.getElementById('responses');
 
+    let controller;
+
     const debouncedFetch = debounce(async (q) => {
       if (!q) return;
-      
+
+      if (controller) controller.abort();
+      controller = new AbortController();
+
       try {
-        const response = await fetch(`/api/echo?q=${encodeURIComponent(q)}`);
+        const response = await api(`/api/echo?q=${encodeURIComponent(q)}`, {
+          signal: controller.signal
+        });
         const data = await response.json();
-        
+
         const line = document.createElement('div');
         line.className = 'response-line';
         line.textContent = `${data.query}@${data.timestamp}`;
@@ -99,6 +114,7 @@
         responsesDiv.scrollTop = responsesDiv.scrollHeight;
         showToast('Request succeeded', 'success');
       } catch (err) {
+        if (err.name === 'AbortError') return;
         console.error('Error:', err);
         showToast('Request failed', 'error');
       }
