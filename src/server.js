@@ -8,6 +8,12 @@ const PORT = 3000;
 app.use(cors());
 app.use(express.static(path.join(__dirname, 'public')));
 
+// Simulate unpredictable network latency: 100–800ms random delay
+app.use('/api', (req, res, next) => {
+  const delay = Math.random() * 1000;
+  setTimeout(next, delay);
+});
+
 app.get('/api/echo', (req, res) => {
   const query = req.query.q || '';
   const timestamp = new Date().toISOString();
